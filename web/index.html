@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2563eb">
+<title>机票监控</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; font-size: 14px; color: #1f2937; background: #f5f7fb;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+    justify-content: space-between; gap: 16px; padding: 14px 24px; background: #fff;
+    border-bottom: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+  }
+  .brand { font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button {
+    font: inherit; padding: 7px 14px; border: 1px solid #d1d5db; border-radius: 8px;
+    background: #fff; color: #374151; cursor: pointer;
+  }
+  button:hover { background: #f9fafb; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger { color: #dc2626; border-color: #fecaca; background: #fff; }
+  .tabs { display: flex; gap: 4px; padding: 10px 24px 0; max-width: 1180px; margin: 0 auto; }
+  .tabs button {
+    border: none; background: transparent; border-bottom: 2px solid transparent;
+    border-radius: 0; padding: 8px 14px; color: #6b7280; font-weight: 600;
+  }
+  .tabs button.active { color: #2563eb; border-bottom-color: #2563eb; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 24px 60px; }
+  .panel {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+  }
+  .panel h2 { margin: 0 0 14px; font-size: 15px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  select, input, textarea {
+    font: inherit; padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 8px;
+    background: #fff; color: #111827; min-width: 0;
+  }
+  select:focus, input:focus, textarea:focus { outline: 2px solid #bfdbfe; border-color: #2563eb; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 8px 0 16px; }
+  .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; background: #fafbfc; }
+  .card.best { border-color: #bfdbfe; background: #eff6ff; }
+  .card .label { color: #6b7280; font-size: 12px; margin-bottom: 6px; }
+  .card .price { font-size: 26px; font-weight: 700; color: #111827; }
+  .card .price.small { font-size: 20px; }
+  .card .sub { color: #6b7280; font-size: 12px; margin-top: 4px; }
+  .summary-hero {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    flex-wrap: wrap; border: 1px solid #bfdbfe; border-radius: 12px;
+    background: linear-gradient(180deg, #eff6ff, #f8fbff); padding: 16px 18px; margin: 8px 0 12px;
+  }
+  .summary-hero .label { color: #6b7280; font-size: 12px; margin-bottom: 6px; }
+  .summary-hero .price { font-size: 32px; font-weight: 700; }
+  .summary-hero .sub { color: #6b7280; font-size: 12px; margin-top: 4px; }
+  .hero-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 999px;
+    background: #f1f5f9; color: #475569; font-size: 12px; white-space: nowrap;
+  }
+  .badge.good { background: #dcfce7; color: #166534; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .platform-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card.missing { background: #fbfbfc; border-style: dashed; }
+  .card.missing .price { color: #9ca3af; }
+  .link-btn { border: none; background: none; color: #2563eb; padding: 0; font-weight: 600; cursor: pointer; }
+  #dbPath { max-width: 36vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; flex-wrap: wrap; }
+  .chart-head strong { font-size: 15px; }
+  .chart-head .muted { margin-left: 8px; font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
+  .seg button { border: none; background: #fff; color: #4b5563; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+  .seg button.active { background: #2563eb; color: #fff; }
+  .chart-box { overflow-x: auto; border: 1px solid #eef2f7; border-radius: 10px; margin: 8px 0 10px; background: #fff; position: relative; }
+  #chart { display: block; width: 100%; height: 340px; min-width: 640px; touch-action: none; cursor: crosshair; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .seg.small button { padding: 5px 10px; font-size: 12px; }
+  .chart-legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+  .legend-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border: 1px solid #e5e7eb; border-radius: 999px; background: #fff;
+    cursor: pointer; font-size: 12px; color: #475569;
+  }
+  .legend-chip.off { opacity: .38; }
+  .legend-chip i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .chart-tip {
+    position: absolute; z-index: 5; pointer-events: none; background: rgba(15, 23, 42, .93);
+    color: #f8fafc; border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.6;
+    min-width: 160px; max-width: 280px; box-shadow: 0 8px 20px rgba(15, 23, 42, .25);
+    transform: translate(-50%, -112%);
+  }
+  .chart-tip .tip-row { display: flex; justify-content: space-between; gap: 14px; }
+  .chart-tip .tip-sub { color: #cbd5e1; font-size: 11px; }
+  .chart-hint { color: #9ca3af; font-size: 12px; margin: 0 0 14px; }
+  .compare-box { margin: 0 0 16px; }
+  .compare-box summary { cursor: pointer; color: #475569; font-size: 13px; }
+  .compare-list { display: flex; gap: 10px 18px; flex-wrap: wrap; padding: 10px 2px 2px; }
+  .compare-list label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #374151; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  #detail { min-width: 620px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+  th { color: #6b7280; font-weight: 600; background: #f8fafc; }
+  .best-price { color: #dc2626; font-weight: 700; }
+  .muted { color: #6b7280; }
+  .empty { padding: 28px; text-align: center; color: #9ca3af; border: 1px dashed #e5e7eb; border-radius: 10px; }
+  .route-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fafbfc; }
+  .route-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
+  .route-card label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #6b7280; }
+  .route-card label.inline { flex-direction: row; align-items: center; gap: 8px; margin-top: 8px; }
+  .route-card label.date-line { flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .route-card .date-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+  .route-card .add-date-row { padding: 0 10px; height: 26px; line-height: 1; font-size: 16px; }
+  .route-card .date-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .route-card .date-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .route-card .date-row input[type="date"], .route-card .date-row input[type="time"] { height: 34px; font-size: 13px; }
+  .route-card .row-del { padding: 0 9px; height: 34px; font-size: 15px; line-height: 1; color: #dc2626; }
+  .checks { display: flex; gap: 18px; flex-wrap: wrap; }
+  .check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .check code { color: #9ca3af; font-size: 11px; }
+  #miscFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  fieldset { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; margin: 0; }
+  legend { padding: 0 6px; color: #374151; font-weight: 600; font-size: 13px; }
+  fieldset label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #6b7280; margin-bottom: 10px; }
+  fieldset label.check-line { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: #374151; }
+  .hint { color: #9ca3af; font-size: 12px; margin: 10px 0 0; }
+  .btn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ok { color: #16a34a; font-size: 13px; }
+  .err { color: #dc2626; font-size: 13px; }
+  #runBar pre {
+    background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: 10px;
+    font-size: 12px; max-height: 220px; overflow: auto; white-space: pre-wrap; margin: 0;
+  }
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: #111827; color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99;
+  }
+  #toast.show { opacity: .95; }
+  #toast.err { background: #b91c1c; }
+  @media (max-width: 720px) {
+    header { padding: 10px 12px; gap: 8px; flex-wrap: wrap; }
+    .brand { font-size: 16px; }
+    #dbPath { display: none; }
+    .tabs { padding: 6px 12px 0; }
+    main { padding: 12px 12px 40px; }
+    .panel { padding: 14px; border-radius: 10px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .chart-head { gap: 8px; }
+    .chart-head .toolbar { width: 100%; }
+    .chart-head .muted { display: block; margin: 4px 0 0; }
+    #chart { min-width: 480px; height: 280px; }
+    .summary-hero { padding: 14px; }
+    .summary-hero .price { font-size: 26px; }
+    .cards { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+    .platform-cards { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+    #detail { min-width: 560px; }
+    th, td { padding: 8px 6px; font-size: 12px; }
+    #miscFields { grid-template-columns: 1fr; }
+    .route-card .date-row input[type="date"] { flex: 1 1 130px; }
+  }
+  @media (max-width: 420px) {
+    .brand { font-size: 15px; }
+    #runBtn, #refreshBtn { padding: 6px 10px; font-size: 13px; }
+    #chart { min-width: 440px; }
+    .panel { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">机票监控</div>
+  <div class="actions">
+    <span id="dbPath" class="muted"></span>
+    <button id="runBtn" class="primary">立即查询</button>
+    <button id="refreshBtn">刷新数据</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="data" class="active">数据看板</button>
+  <button data-tab="config">监控配置</button>
+</nav>
+
+<main>
+  <section id="tab-data">
+    <div class="panel">
+      <div class="row">
+        <label class="muted">航线 / 日期&nbsp;
+          <select id="routeSel"></select>
+        </label>
+      </div>
+      <div id="summary"></div>
+      <div class="chart-head">
+        <div>
+          <strong id="chartTitle">价格走势</strong>
+          <span id="chartSub" class="muted"></span>
+        </div>
+        <div class="toolbar">
+          <div class="seg small" id="granSeg">
+            <button data-gran="day" class="active">每日</button>
+            <button data-gran="hour">每小时</button>
+            <button data-gran="refresh">每次刷新</button>
+            <button data-gran="all">全部记录</button>
+          </div>
+          <div class="seg" id="scopeSeg">
+            <button data-scope="month" class="active">本月</button>
+            <button data-scope="all">全部</button>
+          </div>
+        </div>
+      </div>
+      <div class="chart-legend" id="chartLegend"></div>
+      <div class="chart-box"><svg id="chart" viewBox="0 0 900 320" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="chartTip" class="chart-tip" hidden></div>
+      </div>
+      <p class="chart-hint">滚轮缩放 · 按住拖拽平移 · 双击重置缩放 · 点击图例可隐藏/显示曲线</p>
+      <details class="compare-box" id="compareBox">
+        <summary>对比其他航线 / 日期</summary>
+        <div id="compareList" class="compare-list"></div>
+      </details>
+      <div class="table-wrap">
+        <table id="detail">
+          <thead><tr><th>平台</th><th>航班</th><th>舱位</th><th>最新价格</th><th>较最低</th><th>抓取时间</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-config" hidden>
+    <div class="panel">
+      <h2>航线</h2>
+      <p class="hint" style="margin-top:-6px;margin-bottom:12px;">城市填中文名即可（如 深圳、昆明），三字码会自动匹配。</p>
+      <div id="routeCards"></div>
+      <button id="addRoute">+ 添加航线</button>
+    </div>
+    <div class="panel">
+      <div class="chart-head" style="margin-bottom:10px;">
+        <h2 style="margin:0;">监控平台</h2>
+        <div class="btn-row">
+          <button id="platAll" type="button">全选</button>
+          <button id="platNone" type="button">全不选</button>
+        </div>
+      </div>
+      <div id="platformBox" class="checks"></div>
+      <p class="hint">携程 / 飞猪可能返回较慢或无数据；建议至少保留「去哪儿」或「同程」。</p>
+    </div>
+    <div class="panel">
+      <h2>调度 / 爬虫 / 推送</h2>
+      <div id="miscFields"></div>
+    </div>
+    <div class="panel">
+      <div class="btn-row">
+        <button id="saveBtn" class="primary">保存配置</button>
+        <span id="dirtyFlag" class="badge warn" hidden>有未保存的修改</span>
+        <span id="saveMsg" class="muted"></span>
+      </div>
+      <p class="hint">保存会重写 config.yaml（原有注释会丢失）。若后台定时监控正在运行，需重启（stop.ps1 + start.ps1）后配置才生效。</p>
+    </div>
+  </section>
+
+  <div id="runBar" class="panel" hidden>
+    <div class="row"><strong id="runState"></strong></div>
+    <pre id="runLog"></pre>
+  </div>
+</main>
+
+<div id="toast"></div>
+<datalist id="cityList"></datalist>
+
+<script>
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const PLATFORM_NAMES = { ctrip: '携程', fliggy: '飞猪', tongcheng: '同程', qunar: '去哪儿', tuniu: '途牛' };
+  const PLATFORM_LIST = Object.keys(PLATFORM_NAMES);
+  const COLORS = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#dc2626'];
+  const NS = 'http://www.w3.org/2000/svg';
+
+  let overview = null;
+  let config = null;
+  let pollTimer = null;
+  let configDirty = false;   // 配置页有未保存修改时，刷新数据不能覆盖表单
+  let histSeq = 0;           // 防止快速切换航线时历史请求乱序覆盖
+  let curveScope = 'month';  // month: 本月1日至今；all: 全部历史
+  let curveGran = 'day';     // day: 每日最低；hour: 每小时最低；refresh: 每次刷新
+  let curveData = null;      // 当前航线曲线
+  let compareKeys = [];      // 对比航线 key 列表
+  let compareData = {};      // key -> 曲线数据
+  let hiddenKeys = new Set();// 图例中隐藏的航线
+  let chartView = null;      // 缩放后的时间窗 {min,max}
+  let chartGeom = null;      // 最近一次渲染的坐标信息，供交互使用
+  let refreshing = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+  function fmtPrice(v) {
+    const n = Number(v);
+    return Number.isInteger(n) ? String(n) : n.toFixed(2);
+  }
+  function fmtTime(t) {
+    const d = (typeof t === 'number') ? new Date(t) : new Date(String(t).replace(' ', 'T'));
+    if (isNaN(d.getTime())) return String(t == null ? '' : t);
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function toast(text, isErr) {
+    const t = $('#toast');
+    t.textContent = text;
+    t.className = 'show' + (isErr ? ' err' : '');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.className = ''; }, 2600);
+  }
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* ignore */ }
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+  }
+
+  // ---------- Tab 切换 ----------
+  function switchTab(name) {
+    $$('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    $('#tab-data').hidden = name !== 'data';
+    $('#tab-config').hidden = name !== 'config';
+    if (name === 'config' && !config) renderConfig();
+  }
+  $$('.tabs button').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  // ---------- 数据加载 ----------
+  async function loadOverview(forceConfig = false) {
+    overview = await api('/api/overview');
+    config = overview.config || {};
+    $('#dbPath').textContent = 'DB: ' + overview.db_path;
+    $('#dbPath').title = overview.db_path;
+    renderRouteSelect();
+    if (!configDirty || forceConfig) renderConfig();
+    await loadSelected();
+  }
+
+  function renderRouteSelect() {
+    const sel = $('#routeSel');
+    const prev = sel.value;
+    const routes = overview.routes || [];
+    if (!routes.length) {
+      sel.innerHTML = '<option value="">暂无航线，请到「监控配置」添加</option>';
+      return;
+    }
+    const hasData = r => ((overview.latest || {})[r.key] || []).length > 0;
+    const opt = r => {
+      const leg = r.leg === 'return' ? ' · 返程' : (r.leg === 'out' ? ' · 去程' : '');
+      const win = r.dep_from ? ` · ${r.dep_from}-${r.dep_to || '23:59'}` : '';
+      return `<option value="${esc(r.key)}">${esc(r.from_name)} → ${esc(r.to_name)} · ${esc(r.date)}${leg}${win}${hasData(r) ? '' : ' · 暂无数据'}</option>`;
+    };
+    const current = routes.filter(r => !r.history);
+    const history = routes.filter(r => r.history);
+    let html = '';
+    if (current.length) html += `<optgroup label="监控中">${current.map(opt).join('')}</optgroup>`;
+    if (history.length) html += `<optgroup label="历史记录（未在配置中）">${history.map(opt).join('')}</optgroup>`;
+    sel.innerHTML = html;
+    if (routes.some(r => r.key === prev)) {
+      sel.value = prev;
+    } else {
+      // 默认选中配置里的第一条航线/日期（不因其他日期有数据而改默认）
+      const preferred = current[0] || history.find(hasData) || history[0];
+      if (preferred) sel.value = preferred.key;
+    }
+  }
+
+  async function loadSelected() {
+    const seq = ++histSeq;
+    const key = $('#routeSel').value;
+    const route = (overview.routes || []).find(r => r.key === key);
+    const latest = (overview.latest || {})[key] || [];
+    renderSummary(route, latest);
+    renderDetail(latest);
+    renderCompareList();
+    const hasData = latest.length > 0;
+    $('#detail').hidden = !hasData;
+    $('.chart-box').hidden = !hasData;
+    $('#chartLegend').hidden = !hasData;
+    updateChartHead(route);
+    if (!route) {
+      curveData = null;
+      compareData = {};
+      emptyChart('还没有可展示的航线', '先到「监控配置」添加一条航线');
+      return;
+    }
+    const qs = r => new URLSearchParams({
+      from: r.from, to: r.to, date: r.date, scope: curveScope,
+    }).toString();
+    try {
+      const refs = compareKeys.map(k => routeOf(k)).filter(Boolean);
+      const results = await Promise.all([
+        api('/api/curve?' + qs(route)),
+        ...refs.map(r => api('/api/curve?' + qs(r))),
+      ]);
+      if (seq !== histSeq) return;
+      curveData = results[0];
+      compareData = {};
+      refs.forEach((r, i) => { compareData[r.key] = results[i + 1]; });
+      renderChart();
+      updateChartHead(route, curveData);
+    } catch (e) {
+      if (seq === histSeq) toast(e.message, true);
+    }
+  }
+
+  function updateChartHead(route, data) {
+    const title = $('#chartTitle');
+    const sub = $('#chartSub');
+    if (!route) { title.textContent = '价格走势'; sub.textContent = ''; return; }
+    title.textContent = `${route.from_name} → ${route.to_name} 价格走势`;
+    const granLabel = curveGran === 'all' ? '全部抓取记录'
+      : curveGran === 'refresh' ? '每次刷新价'
+      : curveGran === 'hour' ? '每小时最低价' : '每日最低价';
+    const base = (curveScope === 'all' ? '全部历史' : '本月 1 日至今') + ' · ' + granLabel;
+    let count = null;
+    if (data) {
+      const list = curveGran === 'all' ? data.all
+        : curveGran === 'refresh' ? data.refreshes
+        : curveGran === 'hour' ? data.hourly : data.daily;
+      count = (list || []).length;
+    }
+    let text = base + (count === null ? '' : ` · ${count} 个点`);
+    if (compareKeys.length) text += ` · 对比 ${compareKeys.length} 条`;
+    sub.textContent = text;
+  }
+
+  function platName(p) { return PLATFORM_NAMES[p] || p; }
+
+  function flightText(p) {
+    if (!p) return '';
+    const airline = p.airline || '';
+    let no = p.flight_no || '';
+    if (airline && no.startsWith(airline)) no = no.slice(airline.length);
+    const head = [airline, no].filter(Boolean).join(' ').trim();
+    const tm = (p.depart_time || p.arrive_time)
+      ? `${p.depart_time || '--:--'} → ${p.arrive_time || '--:--'}`
+      : '';
+    return [head, tm].filter(Boolean).join(' ');
+  }
+
+  function flightCabinText(p) {
+    return [flightText(p), p && p.cabin].filter(Boolean).join(' · ');
+  }
+
+  function renderSummary(route, latest) {
+    const box = $('#summary');
+    if (!route) {
+      box.innerHTML = `<div class="empty">还没有可展示的航线，先到「监控配置」添加一条。<br>
+        <button class="link-btn" data-goto="config">去添加航线</button></div>`;
+      return;
+    }
+    if (!latest.length) {
+      const alts = (overview.routes || []).filter(r =>
+        r.key !== route.key && r.from === route.from && r.to === route.to &&
+        ((overview.latest || {})[r.key] || []).length
+      ).map(r => {
+        const low = overview.latest[r.key][0];
+        return `<button class="link-btn" data-route="${esc(r.key)}">${esc(r.date)} · ¥${fmtPrice(low.price)}</button>`;
+      });
+      box.innerHTML = `<div class="empty">
+        <div>${esc(route.from_name)} → ${esc(route.to_name)} · ${esc(route.date)} 还没有查询记录。</div>
+        <div style="margin-top:10px;"><button class="link-btn" data-goto="run">立即查询全部航线</button></div>
+        ${alts.length ? `<div class="hint" style="margin-top:10px;">同航线的其他日期已有数据：${alts.join('　')}</div>` : ''}
+      </div>`;
+      return;
+    }
+
+    const best = latest[0];
+    const byPlat = {};
+    latest.forEach(p => { byPlat[p.platform] = p; });
+    const configured = config.platforms || [];
+    const order = configured.concat(
+      latest.map(p => p.platform).filter(p => !configured.includes(p))
+    );
+    const rest = order.filter(p => p !== best.platform);
+
+    const badges = [];
+    if (route.threshold > 0) {
+      badges.push(best.price <= route.threshold
+        ? `<span class="badge good">已低于阈值 ¥${fmtPrice(route.threshold)}</span>`
+        : `<span class="badge">高于阈值 ¥${fmtPrice(route.threshold)}</span>`);
+    } else {
+      badges.push('<span class="badge">未设低价提醒</span>');
+    }
+    const fetched = new Date(String(best.fetched_at).replace(' ', 'T')).getTime();
+    if (!isNaN(fetched) && Date.now() - fetched > 12 * 3600 * 1000) {
+      badges.push('<span class="badge warn">数据超过 12 小时</span>');
+    }
+
+    const restCards = rest.map(p => {
+      const d = byPlat[p];
+      if (!d) {
+        return `<div class="card missing"><div class="label">${esc(platName(p))}</div>
+          <div class="price small">—</div><div class="sub">本次未返回价格</div></div>`;
+      }
+      const diff = d.price - best.price;
+      return `<div class="card"><div class="label">${esc(platName(p))}</div>
+        <div class="price small">¥${fmtPrice(d.price)}</div>
+        <div class="sub">${diff > 0 ? '比最低高 ¥' + fmtPrice(diff) : '与最低价持平'}</div>
+        ${flightCabinText(d) ? `<div class="sub">${esc(flightCabinText(d))}</div>` : ''}</div>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="summary-hero">
+        <div>
+          <div class="label">当前最低价</div>
+          <div class="price">¥${fmtPrice(best.price)}</div>
+          <div class="sub">${esc(platName(best.platform))} · 抓取于 ${esc(fmtTime(best.fetched_at))}</div>
+          ${flightCabinText(best) ? `<div class="sub">${esc(flightCabinText(best))}</div>` : ''}
+        </div>
+        <div class="hero-meta">${badges.join('')}</div>
+      </div>
+      ${rest.length
+        ? `<div class="platform-cards">${restCards}</div>`
+        : '<p class="hint" style="margin-top:-4px;">本轮只有一个平台返回价格。</p>'}`;
+  }
+
+  function renderDetail(latest) {
+    const tb = $('#detail tbody');
+    if (!latest.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="muted">暂无记录</td></tr>';
+      return;
+    }
+    const best = latest[0];
+    const missing = (config.platforms || []).filter(p => !latest.some(x => x.platform === p));
+    const rows = latest.map((p, i) => {
+      const diff = p.price - best.price;
+      const diffText = i === 0 ? '—' : (diff === 0 ? '持平' : '+¥' + fmtPrice(diff));
+      const flight = flightText(p);
+      return `<tr>
+        <td>${esc(platName(p.platform))}${i === 0 ? ' <span class="badge good">最低</span>' : ''}</td>
+        <td>${flight ? esc(flight) : '<span class="muted">—</span>'}</td>
+        <td>${p.cabin ? esc(p.cabin) : '<span class="muted">—</span>'}</td>
+        <td class="${i === 0 ? 'best-price' : ''}">¥${fmtPrice(p.price)}</td>
+        <td class="muted">${diffText}</td>
+        <td class="muted">${esc(fmtTime(p.fetched_at))}</td></tr>`;
+    }).join('');
+    const missRows = missing.map(p => `<tr>
+        <td class="muted">${esc(platName(p))}</td>
+        <td class="muted">—</td><td class="muted">—</td>
+        <td class="muted">—</td><td class="muted">—</td>
+        <td class="muted">本次未返回</td></tr>`).join('');
+    tb.innerHTML = rows + missRows;
+  }
+
+  // ---------- 价格曲线（原生 SVG） ----------
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function tsOf(t) {
+    return new Date(String(t).replace(' ', 'T')).getTime();
+  }
+
+  // ---------- 价格曲线（原生 SVG：多点 / 对比 / 缩放 / 十字准线） ----------
+  const PALETTE = ['#2563eb', '#16a34a', '#db2777', '#7c3aed', '#0891b2'];
+
+  function routeOf(key) {
+    return (overview && overview.routes || []).find(r => r.key === key) || null;
+  }
+
+  function shortRoute(r) {
+    if (!r) return '';
+    const leg = r.leg === 'return' ? ' 返' : (r.leg === 'out' ? ' 去' : '');
+    return `${r.from_name}→${r.to_name} ${r.date}${leg}`;
+  }
+
+  function pointsOf(data, gran) {
+    if (!data) return [];
+    const list = gran === 'all' ? (data.all || [])
+      : gran === 'refresh' ? (data.refreshes || [])
+      : gran === 'hour' ? (data.hourly || [])
+      : (data.daily || []);
+    return list.map(p => ({
+      t: tsOf(gran === 'day' && p.day ? p.day + ' 12:00:00' : p.x),
+      v: Number(p.price), raw: p,
+    })).filter(p => !isNaN(p.t) && !isNaN(p.v)).sort((a, b) => a.t - b.t);
+  }
+
+  function seriesAll() {
+    const out = [];
+    const cur = routeOf($('#routeSel').value);
+    if (cur && curveData) out.push({ key: cur.key, route: cur, data: curveData, color: PALETTE[0] });
+    compareKeys.forEach((k, i) => {
+      const r = routeOf(k);
+      if (r && compareData[k]) {
+        out.push({ key: k, route: r, data: compareData[k], color: PALETTE[(i + 1) % PALETTE.length] });
+      }
+    });
+    return out;
+  }
+
+  function renderLegend(series) {
+    $('#chartLegend').innerHTML = series.map(s => `
+      <button type="button" class="legend-chip${hiddenKeys.has(s.key) ? ' off' : ''}" data-legend="${esc(s.key)}">
+        <i style="background:${s.color}"></i>${esc(shortRoute(s.route))}
+      </button>`).join('');
+  }
+
+  function renderCompareList() {
+    const cur = $('#routeSel').value;
+    const opts = (overview.routes || []).filter(r =>
+      r.key !== cur && ((overview.latest || {})[r.key] || []).length);
+    const box = $('#compareList');
+    if (!opts.length) {
+      box.innerHTML = '<span class="muted" style="font-size:12px;">暂无其他有数据的航线</span>';
+      return;
+    }
+    box.innerHTML = opts.map(r => `
+      <label><input type="checkbox" value="${esc(r.key)}" ${compareKeys.includes(r.key) ? 'checked' : ''}>
+      ${esc(shortRoute(r))}</label>`).join('');
+  }
+
+  function emptyChart(text, sub) {
+    const svg = $('#chart');
+    svg.innerHTML = '';
+    const t = svgEl('text', { x: 450, y: 150, 'text-anchor': 'middle', fill: '#9ca3af', 'font-size': 15 });
+    t.textContent = text;
+    svg.appendChild(t);
+    const t2 = svgEl('text', { x: 450, y: 174, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 12 });
+    t2.textContent = sub;
+    svg.appendChild(t2);
+    chartGeom = null;
+  }
+
+  function svgPoint(evt) {
+    const svg = $('#chart');
+    const m = svg.getScreenCTM();
+    if (!m) return null;
+    const p = svg.createSVGPoint();
+    p.x = evt.clientX; p.y = evt.clientY;
+    return p.matrixTransform(m.inverse());
+  }
+
+  function renderChart() {
+    const svg = $('#chart');
+    const tip = $('#chartTip');
+    tip.hidden = true;
+    const W = 900, H = 320, L = 70, R = 24, T = 24, B = 44;
+    const series = seriesAll();
+    renderLegend(series);
+
+    const shown = series.filter(s => !hiddenKeys.has(s.key));
+    const pts = {};
+    shown.forEach(s => { pts[s.key] = pointsOf(s.data, curveGran); });
+    const flat = [];
+    shown.forEach(s => pts[s.key].forEach(p => flat.push(p)));
+    if (!flat.length) {
+      emptyChart('这段时间还没有价格记录', '抓取后即可看到曲线，可切换“每小时 / 每次刷新 / 全部记录”看到更密的点');
+      return;
+    }
+
+    // 时间全量范围
+    const main = series.length ? series[0].data : null;
+    let fullMin = Math.min(...flat.map(p => p.t));
+    let fullMax = Math.max(...flat.map(p => p.t));
+    if (main && main.start) {
+      const s = tsOf(main.start + ' 00:00:00');
+      if (!isNaN(s)) fullMin = Math.min(fullMin, s);
+    }
+    if (main && main.end) {
+      const e = tsOf(main.end);
+      if (!isNaN(e)) fullMax = Math.max(fullMax, e);
+    }
+    if (fullMin === fullMax) { fullMin -= 12 * 3600e3; fullMax += 12 * 3600e3; }
+
+    if (!chartView) chartView = { min: fullMin, max: fullMax };
+    let vMin = Math.max(chartView.min, fullMin);
+    let vMax = Math.min(chartView.max, fullMax);
+    if (vMax - vMin < 10 * 60e3) { vMin = fullMin; vMax = fullMax; }
+    chartView = { min: vMin, max: vMax };
+
+    // 价格范围（用全部可见点，平移时纵轴保持稳定）
+    const prices = flat.map(p => Number(p.v)).filter(v => !isNaN(v));
+    const threshold = main ? (main.threshold || 0) : 0;
+    if (threshold > 0) prices.push(threshold);
+    let pMin = Math.min(...prices), pMax = Math.max(...prices);
+    if (pMin === pMax) { pMin = Math.max(0, pMin - 50); pMax += 50; }
+    const pad = (pMax - pMin) * 0.15;
+    pMin = Math.max(0, pMin - pad);
+    pMax += pad;
+
+    const x = t => L + (t - vMin) / (vMax - vMin) * (W - L - R);
+    const y = v => H - B - (v - pMin) / (pMax - pMin) * (H - T - B);
+    const spanDays = (vMax - vMin) / 86400000;
+    const fmtAxis = t => {
+      const d = new Date(t);
+      const p = n => String(n).padStart(2, '0');
+      return spanDays >= 1
+        ? `${p(d.getMonth() + 1)}-${p(d.getDate())}`
+        : `${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+
+    svg.innerHTML = '';
+
+    // 水平网格 + 价格刻度
+    for (let i = 0; i <= 4; i++) {
+      const v = pMin + (pMax - pMin) * i / 4;
+      const yy = y(v);
+      svg.appendChild(svgEl('line', { x1: L, y1: yy, x2: W - R, y2: yy, stroke: '#eef2f7' }));
+      const label = svgEl('text', {
+        x: L - 10, y: yy + 4, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': 12,
+      });
+      label.textContent = '¥' + Math.round(v);
+      svg.appendChild(label);
+    }
+
+    // 时间刻度
+    for (let i = 0; i <= 4; i++) {
+      const t = vMin + (vMax - vMin) * i / 4;
+      const label = svgEl('text', {
+        x: x(t), y: H - B + 22,
+        'text-anchor': i === 0 ? 'start' : (i === 4 ? 'end' : 'middle'),
+        fill: '#94a3b8', 'font-size': 11,
+      });
+      label.textContent = fmtAxis(t);
+      svg.appendChild(label);
+    }
+
+    // 阈值线
+    if (threshold > 0) {
+      svg.appendChild(svgEl('line', {
+        x1: L, y1: y(threshold), x2: W - R, y2: y(threshold),
+        stroke: '#f87171', 'stroke-dasharray': '6 4',
+      }));
+      const t = svgEl('text', {
+        x: W - R, y: y(threshold) - 6, 'text-anchor': 'end', fill: '#ef4444', 'font-size': 11,
+      });
+      t.textContent = '阈值 ¥' + fmtPrice(threshold);
+      svg.appendChild(t);
+    }
+
+    // 曲线裁剪区
+    const defs = svgEl('defs', {});
+    const clip = svgEl('clipPath', { id: 'plotClip' });
+    clip.appendChild(svgEl('rect', { x: L, y: T, width: W - L - R, height: H - T - B }));
+    defs.appendChild(clip);
+    svg.appendChild(defs);
+    const layer = svgEl('g', { 'clip-path': 'url(#plotClip)' });
+    svg.appendChild(layer);
+    const cross = svgEl('g', {});
+    svg.appendChild(cross);
+
+    const curKey = $('#routeSel').value;
+    shown.forEach(s => {
+      const arr = pts[s.key];
+      if (!arr.length) return;
+      if (curveGran === 'refresh') {
+        let d = `M${x(arr[0].t)},${y(arr[0].v)}`;
+        for (let i = 1; i < arr.length; i++) d += ` H${x(arr[i].t)} V${y(arr[i].v)}`;
+        d += ` H${x(vMax)}`;
+        layer.appendChild(svgEl('path', {
+          d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round',
+        }));
+      } else {
+        if (arr.length > 1) {
+          layer.appendChild(svgEl('polyline', {
+            points: arr.map(p => `${x(p.t)},${y(p.v)}`).join(' '),
+            fill: 'none', stroke: s.color, 'stroke-width': 2.4, 'stroke-linejoin': 'round',
+          }));
+        }
+        // 最后一个已知价格延伸到当前时间
+        const last = arr[arr.length - 1];
+        layer.appendChild(svgEl('line', {
+          x1: x(last.t), y1: y(last.v), x2: W - R, y2: y(last.v),
+          stroke: s.color, 'stroke-width': 2, 'stroke-dasharray': '5 4', opacity: .5,
+        }));
+      }
+      arr.forEach(p => {
+        layer.appendChild(svgEl('circle', {
+          cx: x(p.t), cy: y(p.v), r: s.key === curKey ? 3.4 : 2.6, fill: s.color,
+        }));
+      });
+    });
+
+    // 当前航线的最低 / 最高标注
+    const curPts = shown.some(s => s.key === curKey) ? pts[curKey] : [];
+    if (curPts.length > 1) {
+      const lo = curPts.reduce((a, b) => (b.v < a.v ? b : a));
+      const hi = curPts.reduce((a, b) => (b.v > a.v ? b : a));
+      [[lo, '最低', '#16a34a'], [hi, '最高', '#dc2626']].forEach(([p, label, color]) => {
+        const tx = Math.max(L + 20, Math.min(W - R - 20, x(p.t)));
+        const ty = Math.max(T + 12, y(p.v) - 10);
+        const t = svgEl('text', {
+          x: tx, y: ty, 'text-anchor': 'middle', fill: color, 'font-size': 11, 'font-weight': 600,
+        });
+        t.textContent = `${label} ¥${fmtPrice(p.v)}`;
+        svg.appendChild(t);
+      });
+    }
+    if (curPts.length === 1) {
+      const note = svgEl('text', { x: L + 8, y: T + 14, fill: '#94a3b8', 'font-size': 12 });
+      note.textContent = '目前只有 1 个数据点，可切换“每小时 / 每次刷新 / 全部记录”，或继续监控累积';
+      svg.appendChild(note);
+    }
+
+    chartGeom = {
+      W, H, L, R, T, B, vMin, vMax, fullMin, fullMax, x, y, cross,
+      series: shown.map(s => ({ key: s.key, color: s.color, route: s.route, points: pts[s.key] })),
+    };
+  }
+
+  // ---------- 图表交互：缩放 / 平移 / 双指缩放 / 十字准线 ----------
+  let pointers = new Map();   // pointerId -> {x}（客户端坐标）
+  let dragState = null;       // 平移起始状态
+  let pinchState = null;      // 双指缩放起始状态
+
+  function plotW(g) { return g.W - g.L - g.R; }
+
+  function timeAtX(g, x) {
+    return g.vMin + (x - g.L) / plotW(g) * (g.vMax - g.vMin);
+  }
+
+  // 以给定时间窗重绘（自动限制在完整范围内，最小跨度 10 分钟）
+  function setView(min, max) {
+    const g = chartGeom;
+    if (!g) return;
+    const full = g.fullMax - g.fullMin;
+    if (full <= 0) return;
+    const minSpan = Math.min(10 * 60e3, full);
+    let span = Math.max(max - min, minSpan);
+    span = Math.min(span, full);
+    const center = (min + max) / 2;
+    let nMin = center - span / 2;
+    nMin = Math.max(g.fullMin, Math.min(g.fullMin + full - span, nMin));
+    chartView = { min: nMin, max: nMin + span };
+    renderChart();
+  }
+
+  function clearCrosshair() {
+    if (chartGeom && chartGeom.cross) chartGeom.cross.innerHTML = '';
+    $('#chartTip').hidden = true;
+  }
+
+  function moveCrosshair(evt) {
+    const g = chartGeom;
+    if (!g) return;
+    const p = svgPoint(evt);
+    if (!p) return;
+    if (p.x < g.L || p.x > g.W - g.R || p.y < g.T || p.y > g.H - g.B) {
+      clearCrosshair();
+      return;
+    }
+    // 每条可见曲线取离指针最近的采样点
+    const t0 = timeAtX(g, p.x);
+    const rows = [];
+    g.series.forEach(s => {
+      let best = null;
+      s.points.forEach(pt => {
+        if (best === null || Math.abs(pt.t - t0) < Math.abs(best.t - t0)) best = pt;
+      });
+      if (best) rows.push({ s, pt: best, dx: Math.abs(g.x(best.t) - p.x) });
+    });
+    if (!rows.length) { clearCrosshair(); return; }
+    const near = rows.reduce((a, b) => (b.dx < a.dx ? b : a));
+
+    const cx = g.x(near.pt.t);
+    g.cross.innerHTML = '';
+    g.cross.appendChild(svgEl('line', {
+      x1: cx, y1: g.T, x2: cx, y2: g.H - g.B,
+      stroke: '#94a3b8', 'stroke-width': 1, 'stroke-dasharray': '4 4',
+    }));
+    rows.forEach(r => {
+      g.cross.appendChild(svgEl('circle', {
+        cx: g.x(r.pt.t), cy: g.y(r.pt.v), r: 4.5,
+        fill: '#fff', stroke: r.s.color, 'stroke-width': 2,
+      }));
+    });
+
+    const raw = near.pt.raw || {};
+    const detail = [raw.flight_no, raw.depart_time ? `${raw.depart_time} → ${raw.arrive_time || '--:--'}` : '',
+      raw.cabin, raw.platform ? platName(raw.platform) : ''].filter(Boolean).join(' · ');
+    const tip = $('#chartTip');
+    tip.innerHTML = `<div class="tip-sub" style="color:#e2e8f0">${esc(fmtTime(raw.x || ''))}</div>`
+      + rows.map(r => `<div class="tip-row"><span style="color:${r.s.color}">${esc(shortRoute(r.s.route))}</span><b>¥${fmtPrice(r.pt.v)}</b></div>`
+        + (r === near && detail ? `<div class="tip-sub">${esc(detail)}</div>` : '')).join('');
+    tip.hidden = false;
+
+    const m = $('#chart').getScreenCTM();
+    const boxRect = $('.chart-box').getBoundingClientRect();
+    if (!m) return;
+    const sp = $('#chart').createSVGPoint();
+    sp.x = cx; sp.y = g.y(near.pt.v);
+    const cp = sp.matrixTransform(m);
+    const tw = tip.offsetWidth || 180;
+    let left = cp.x - boxRect.left;
+    left = Math.max(tw / 2 + 8, Math.min(boxRect.width - tw / 2 - 8, left));
+    tip.style.left = left + 'px';
+    tip.style.top = Math.max(8, cp.y - boxRect.top) + 'px';
+  }
+
+  // ---------- 配置表单 ----------
+  function setDirty(v) {
+    configDirty = v;
+    $('#dirtyFlag').hidden = !v;
+    $$('.tabs button').forEach(b => {
+      if (b.dataset.tab === 'config') b.textContent = v ? '监控配置 •' : '监控配置';
+    });
+  }
+
+  function renderConfig() {
+    const cfg = config || {};
+    const box = $('#routeCards');
+    box.innerHTML = '';
+    (cfg.routes || []).forEach((r, i) => box.appendChild(routeCard(r, i)));
+
+    $('#cityList').innerHTML = (overview.cities || [])
+      .map(c => `<option value="${esc(c)}"></option>`).join('');
+
+    $('#platformBox').innerHTML = PLATFORM_LIST.map(p => `
+      <label class="check">
+        <input type="checkbox" value="${p}" ${(cfg.platforms || []).includes(p) ? 'checked' : ''}>
+        <span>${PLATFORM_NAMES[p]}</span><code>${p}</code>
+      </label>`).join('');
+
+    renderMisc(cfg);
+  }
+
+  function routeCard(r, i) {
+    const div = document.createElement('div');
+    div.className = 'route-card';
+    div.dataset.from = r.from || '';   // 兼容自定义城市：名称未变时沿用它
+    div.dataset.to = r.to || '';
+    div.innerHTML = `
+      <div class="route-head"><strong>航线 ${i + 1}</strong>
+        <button type="button" class="danger remove">删除</button></div>
+      <div class="grid2">
+        <label>出发城市<input class="f-from-name" list="cityList" value="${esc(r.from_name)}" placeholder="如：深圳"></label>
+        <label>到达城市<input class="f-to-name" list="cityList" value="${esc(r.to_name)}" placeholder="如：昆明"></label>
+      </div>
+      <div class="date-head">
+        <span>出发日期与时间段（不填时间 = 不限）</span>
+        <button type="button" class="add-date-row" title="添加一个出发日期">＋</button>
+      </div>
+      <div class="date-rows f-date-rows"></div>
+      <label class="inline"><input type="checkbox" class="f-round" ${(r.return_dates || []).length ? 'checked' : ''}> 往返（同时监控返程）</label>
+      <div class="date-head f-return-line" ${(r.return_dates || []).length ? '' : 'hidden'}>
+        <span>返程日期与时间段（不填时间 = 不限）</span>
+        <button type="button" class="add-return-row" title="添加一个返程日期">＋</button>
+      </div>
+      <div class="date-rows f-return-rows f-return-line" ${(r.return_dates || []).length ? '' : 'hidden'}></div>
+      <label class="inline">低价阈值 ¥
+        <input type="number" min="0" step="10" class="f-threshold" value="${esc(r.alert_threshold || 0)}">
+        <span class="muted">低于此价提醒，0 = 不启用</span>
+      </label>`;
+    const rows = div.querySelector('.f-date-rows');
+    const plan = (Array.isArray(r.date_windows) && r.date_windows.length)
+      ? r.date_windows
+      : (r.dates || []).map(d => ({ date: d, from: r.dep_time_from || '', to: r.dep_time_to || '' }));
+    (plan.length ? plan : [{}]).forEach(p => addDateRow(rows, p));
+    div.querySelector('.add-date-row').addEventListener('click', () => {
+      addDateRow(rows, {});
+      setDirty(true);
+      const last = rows.lastElementChild;
+      if (last) last.querySelector('.f-row-date').focus();
+    });
+    const returnRows = div.querySelector('.f-return-rows');
+    const returnPlan = (Array.isArray(r.return_date_windows) && r.return_date_windows.length)
+      ? r.return_date_windows
+      : (r.return_dates || []).map(d => ({ date: d, from: r.return_dep_time_from || '', to: r.return_dep_time_to || '' }));
+    (returnPlan.length ? returnPlan : [{}]).forEach(p => addDateRow(returnRows, p));
+    div.querySelector('.add-return-row').addEventListener('click', () => {
+      addDateRow(returnRows, {});
+      setDirty(true);
+      const last = returnRows.lastElementChild;
+      if (last) last.querySelector('.f-row-date').focus();
+    });
+    const round = div.querySelector('.f-round');
+    const returnLines = div.querySelectorAll('.f-return-line');
+    round.addEventListener('change', () => {
+      returnLines.forEach(el => { el.hidden = !round.checked; });
+      setDirty(true);
+    });
+    div.querySelector('.remove').addEventListener('click', () => {
+      div.remove();
+      renumberRoutes();
+      setDirty(true);
+    });
+    return div;
+  }
+
+  function addDateRow(box, data) {
+    const row = document.createElement('div');
+    row.className = 'date-row';
+    row.innerHTML = `
+      <input type="date" class="f-row-date" value="${esc(data.date || '')}">
+      <span class="muted">最早</span>
+      <input type="time" class="f-row-from" value="${esc(data.from || '')}" title="最早起飞时间">
+      <span class="muted">至</span>
+      <input type="time" class="f-row-to" value="${esc(data.to || '')}" title="最晚起飞时间">
+      <span class="muted">最晚</span>
+      <button type="button" class="row-del" title="删除该日期">×</button>`;
+    row.querySelector('.row-del').addEventListener('click', () => {
+      row.remove();
+      if (!box.children.length) addDateRow(box, {});
+      setDirty(true);
+    });
+    row.querySelectorAll('input').forEach(el => el.addEventListener('change', () => setDirty(true)));
+    const dateEl = row.querySelector('.f-row-date');
+    dateEl.addEventListener('click', () => { try { dateEl.showPicker(); } catch (e) {} });
+    box.appendChild(row);
+    sortDateRows(box);
+  }
+
+  function checkWindows(list, name) {
+    const minutes = t => {
+      const parts = String(t).split(':').map(Number);
+      return (parts[0] || 0) * 60 + (parts[1] || 0);
+    };
+    list.forEach(w => {
+      if (w.dep_time_from && w.dep_time_to &&
+          minutes(w.dep_time_from) > minutes(w.dep_time_to)) {
+        throw new Error(`${name} ${w.date}：最早 ${w.dep_time_from} 不能晚于最晚 ${w.dep_time_to}，请调换两个时间`);
+      }
+    });
+  }
+
+  function sortDateRows(box) {
+    $$('.date-row', box)
+      .sort((a, b) => {
+        const da = a.querySelector('.f-row-date').value || '9999-99-99';
+        const db = b.querySelector('.f-row-date').value || '9999-99-99';
+        return da.localeCompare(db);
+      })
+      .forEach(row => box.appendChild(row));
+  }
+
+  function renumberRoutes() {
+    $$('#routeCards .route-card strong').forEach((s, i) => { s.textContent = `航线 ${i + 1}`; });
+  }
+
+  function renderMisc(cfg) {
+    const sch = cfg.schedule || {};
+    const cr = cfg.crawler || {};
+    const nt = cfg.notifier || {};
+    const sc = nt.serverchan || {};
+    $('#miscFields').innerHTML = `
+      <fieldset><legend>调度</legend>
+        <label>抓取间隔（分钟）<input id="c-interval" type="number" min="1" value="${esc(sch.interval_minutes != null ? sch.interval_minutes : 90)}"></label>
+        <label>随机扰动（± 分钟）<input id="c-jitter" type="number" min="0" value="${esc(sch.jitter_minutes != null ? sch.jitter_minutes : 0)}"></label>
+        <label class="check-line"><input id="c-runonstart" type="checkbox" ${sch.run_on_start !== false ? 'checked' : ''}> 启动时立即查询一次</label>
+        <p class="hint" style="margin:2px 0 0;">建议 30 分钟以上；间隔过短容易触发平台访问限制。</p>
+      </fieldset>
+      <fieldset><legend>爬虫</legend>
+        <label class="check-line"><input id="c-headless" type="checkbox" ${cr.headless !== false ? 'checked' : ''}> 无头模式（不显示浏览器窗口）</label>
+        <label class="check-line"><input id="c-debug" type="checkbox" ${cr.debug ? 'checked' : ''}> 解析失败时保存截图 / HTML</label>
+        <label>超时（秒）<input id="c-timeout" type="number" min="5" value="${esc(cr.timeout_seconds != null ? cr.timeout_seconds : 45)}"></label>
+        <label>最小请求间隔（秒）<input id="c-delaymin" type="number" min="0" value="${esc(cr.delay_min != null ? cr.delay_min : 5)}"></label>
+        <label>最大请求间隔（秒）<input id="c-delaymax" type="number" min="0" value="${esc(cr.delay_max != null ? cr.delay_max : 15)}"></label>
+      </fieldset>
+      <fieldset><legend>微信推送（Server酱）</legend>
+        <label class="check-line"><input id="c-sc-enabled" type="checkbox" ${sc.enabled ? 'checked' : ''}> 启用推送</label>
+        <label>SendKey<input id="c-sc-key" value="${esc(sc.send_key || '')}" placeholder="SCT..."></label>
+        <label>推送通道<input id="c-sc-channel" value="${esc(sc.channel || '')}" placeholder="可留空"></label>
+        <label>降幅再推（¥）<input id="c-drop" type="number" min="0" value="${esc(nt.push_drop_min != null ? nt.push_drop_min : 30)}"></label>
+        <label>涨幅再推（¥）<input id="c-rise" type="number" min="0" value="${esc(nt.push_rise_min != null ? nt.push_rise_min : 50)}"></label>
+      </fieldset>`;
+  }
+
+  async function saveConfig() {
+    const msg = $('#saveMsg');
+    msg.textContent = '保存中…';
+    msg.className = 'muted';
+    try {
+      const routes = $$('#routeCards .route-card').map(card => {
+        const isRound = card.querySelector('.f-round').checked;
+        const route = {
+          from: card.dataset.from,
+          to: card.dataset.to,
+          from_name: card.querySelector('.f-from-name').value,
+          to_name: card.querySelector('.f-to-name').value,
+          date_windows: $$('.f-date-rows .date-row', card)
+            .map(row => ({
+              date: row.querySelector('.f-row-date').value,
+              dep_time_from: row.querySelector('.f-row-from').value,
+              dep_time_to: row.querySelector('.f-row-to').value,
+            }))
+            .filter(w => w.date),
+          return_date_windows: isRound
+            ? $$('.f-return-rows .date-row', card)
+              .map(row => ({
+                date: row.querySelector('.f-row-date').value,
+                dep_time_from: row.querySelector('.f-row-from').value,
+                dep_time_to: row.querySelector('.f-row-to').value,
+              }))
+              .filter(w => w.date)
+            : [],
+          alert_threshold: card.querySelector('.f-threshold').value,
+        };
+        checkWindows(route.date_windows, `${route.from_name}→${route.to_name} 出发`);
+        checkWindows(route.return_date_windows, `${route.to_name}→${route.from_name} 返程`);
+        return route;
+      });
+      const platforms = $$('#platformBox input:checked').map(x => x.value);
+      const payload = {
+        routes,
+        platforms,
+        schedule: {
+          interval_minutes: $('#c-interval').value,
+          jitter_minutes: $('#c-jitter').value,
+          run_on_start: $('#c-runonstart').checked,
+        },
+        crawler: {
+          headless: $('#c-headless').checked,
+          debug: $('#c-debug').checked,
+          timeout_seconds: $('#c-timeout').value,
+          delay_min: $('#c-delaymin').value,
+          delay_max: $('#c-delaymax').value,
+        },
+        notifier: {
+          push_drop_min: $('#c-drop').value,
+          push_rise_min: $('#c-rise').value,
+          serverchan: {
+            enabled: $('#c-sc-enabled').checked,
+            send_key: $('#c-sc-key').value,
+            channel: $('#c-sc-channel').value,
+          },
+        },
+      };
+      await api('/api/config', { method: 'POST', body: JSON.stringify(payload) });
+      setDirty(false);
+      await loadOverview(true);
+      msg.textContent = '已保存。若后台定时监控正在运行，请重启后生效。';
+      msg.className = 'ok';
+      toast('配置已保存');
+    } catch (e) {
+      msg.textContent = e.message;
+      msg.className = 'err';
+      toast(e.message, true);
+    }
+  }
+
+  // ---------- 立即查询 ----------
+  async function runOnce() {
+    try {
+      await api('/api/run', { method: 'POST' });
+      $('#runBtn').disabled = true;
+      $('#runBtn').textContent = '抓取中…';
+      $('#runBar').hidden = false;
+      toast('已开始抓取');
+      pollRun();
+    } catch (e) {
+      toast(e.message, true);
+      syncRunState();
+    }
+  }
+
+  async function pollRun() {
+    clearTimeout(pollTimer);
+    try {
+      const s = await api('/api/run/status');
+      $('#runBar').hidden = false;
+      $('#runState').textContent = s.running
+        ? `抓取中… 开始于 ${s.started_at || ''}`
+        : `抓取结束${s.returncode != null ? '（退出码 ' + s.returncode + '）' : ''}`;
+      const pre = $('#runLog');
+      const atBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 24;
+      pre.textContent = (s.log || []).slice(-40).join('\n');
+      if (atBottom) pre.scrollTop = pre.scrollHeight;
+      $('#runBtn').disabled = s.running;
+      $('#runBtn').textContent = s.running ? '查询中…' : '立即查询';
+      if (s.running) {
+        pollTimer = setTimeout(pollRun, 2000);
+      } else if (s.returncode != null) {
+        const errLine = (s.log || []).filter(x => /\[ERROR\]|Traceback|rror:/.test(x)).pop();
+        let msg = s.returncode === 0 ? '抓取完成' : `抓取失败（退出码 ${s.returncode}）`;
+        if (s.returncode !== 0 && errLine) {
+          msg += '：' + errLine.replace(/^.*?\[ERROR\]\s*/, '').slice(0, 160);
+        }
+        toast(msg, s.returncode !== 0);
+        await loadOverview();
+      }
+    } catch (e) {
+      $('#runBtn').disabled = false;
+      $('#runBtn').textContent = '立即查询';
+    }
+  }
+
+  // 页面刷新后如果后台还在抓取，自动接上进度
+  async function syncRunState() {
+    try {
+      const s = await api('/api/run/status');
+      if (s.running) {
+        $('#runBtn').disabled = true;
+        $('#runBtn').textContent = '抓取中…';
+        $('#runBar').hidden = false;
+        pollRun();
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---------- 事件绑定 ----------
+  $('#routeSel').addEventListener('change', () => {
+    chartView = null;
+    hiddenKeys.clear();
+    loadSelected();
+  });
+  $$('#granSeg button').forEach(btn => btn.addEventListener('click', () => {
+    const g = btn.dataset.gran;
+    if (g === curveGran) return;
+    curveGran = g;
+    $$('#granSeg button').forEach(b => b.classList.toggle('active', b.dataset.gran === g));
+    chartView = null;
+    renderChart();
+    updateChartHead(routeOf($('#routeSel').value), curveData);
+  }));
+  $$('#scopeSeg button').forEach(btn => btn.addEventListener('click', () => {
+    const s = btn.dataset.scope;
+    if (s === curveScope) return;
+    curveScope = s;
+    $$('#scopeSeg button').forEach(b => b.classList.toggle('active', b.dataset.scope === s));
+    chartView = null;
+    loadSelected();
+  }));
+  // 图例点击：隐藏 / 显示对应曲线
+  $('#chartLegend').addEventListener('click', e => {
+    const chip = e.target.closest('[data-legend]');
+    if (!chip) return;
+    const k = chip.dataset.legend;
+    if (hiddenKeys.has(k)) hiddenKeys.delete(k); else hiddenKeys.add(k);
+    renderChart();
+  });
+  // 对比航线勾选（最多 4 条）
+  $('#compareList').addEventListener('change', e => {
+    const cb = e.target.closest('input[type=checkbox]');
+    if (!cb) return;
+    const k = cb.value;
+    if (cb.checked) {
+      if (compareKeys.length >= 4) {
+        cb.checked = false;
+        toast('最多同时对比 4 条航线', true);
+        return;
+      }
+      if (!compareKeys.includes(k)) compareKeys.push(k);
+    } else {
+      compareKeys = compareKeys.filter(x => x !== k);
+      delete compareData[k];
+      hiddenKeys.delete(k);
+    }
+    chartView = null;
+    loadSelected();
+  });
+  const chartSvg = $('#chart');
+  // 滚轮围绕指针缩放
+  chartSvg.addEventListener('wheel', e => {
+    const g = chartGeom;
+    if (!g) return;
+    e.preventDefault();
+    const p = svgPoint(e);
+    if (!p) return;
+    const t = timeAtX(g, Math.max(g.L, Math.min(g.W - g.R, p.x)));
+    const span = (g.vMax - g.vMin) * (e.deltaY > 0 ? 1.3 : 0.77);
+    const ratio = (t - g.vMin) / (g.vMax - g.vMin);
+    setView(t - span * ratio, t + span * (1 - ratio));
+  }, { passive: false });
+  chartSvg.addEventListener('pointerdown', e => {
+    if (!chartGeom || e.button !== 0) return;
+    chartSvg.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX });
+    clearCrosshair();
+    if (pointers.size === 1) {
+      const p = svgPoint(e);
+      if (!p) return;
+      dragState = { x0: p.x, view: { ...chartView }, moved: false };
+      chartSvg.style.cursor = 'grabbing';
+    } else if (pointers.size === 2) {
+      dragState = null;
+      const xs = Array.from(pointers.values()).map(o => o.x).sort((a, b) => a - b);
+      const g = chartGeom;
+      const svgXs = xs.map(cx => {
+        const p = svgPoint({ clientX: cx, clientY: e.clientY });
+        return p ? p.x : g.L;
+      });
+      pinchState = {
+        dist: Math.max(1, Math.abs(svgXs[1] - svgXs[0])),
+        view: { ...chartView },
+      };
+    }
+  });
+  chartSvg.addEventListener('pointermove', e => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX });
+    if (pinchState && pointers.size >= 2) {
+      const g = chartGeom;
+      if (!g) return;
+      const xs = Array.from(pointers.values()).map(o => o.x).sort((a, b) => a - b);
+      const svgXs = xs.map(cx => {
+        const p = svgPoint({ clientX: cx, clientY: e.clientY });
+        return p ? p.x : g.L;
+      });
+      const dist = Math.max(1, Math.abs(svgXs[1] - svgXs[0]));
+      const midX = (svgXs[0] + svgXs[1]) / 2;
+      const view = pinchState.view;
+      const center = view.min + (midX - g.L) / plotW(g) * (view.max - view.min);
+      const span = (view.max - view.min) * (pinchState.dist / dist);
+      setView(center - span / 2, center + span / 2);
+      return;
+    }
+    if (dragState) {
+      const g = chartGeom;
+      const p = svgPoint(e);
+      if (!g || !p) return;
+      const dx = p.x - dragState.x0;
+      if (!dragState.moved && Math.abs(dx) < 3) return;
+      dragState.moved = true;
+      const dt = -dx * (dragState.view.max - dragState.view.min) / plotW(g);
+      chartView = { min: dragState.view.min + dt, max: dragState.view.max + dt };
+      renderChart();
+      chartSvg.style.cursor = 'grabbing';
+      return;
+    }
+    if (pointers.size === 0) moveCrosshair(e);
+  });
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchState = null;
+    if (pointers.size === 0) {
+      dragState = null;
+      chartSvg.style.cursor = 'crosshair';
+    }
+  }
+  chartSvg.addEventListener('pointerup', endPointer);
+  chartSvg.addEventListener('pointercancel', endPointer);
+  chartSvg.addEventListener('pointerleave', () => {
+    if (!dragState && !pinchState) clearCrosshair();
+  });
+  chartSvg.addEventListener('dblclick', () => {
+    if (!chartGeom) return;
+    chartView = null;
+    renderChart();
+  });
+  $('#refreshBtn').addEventListener('click', async () => {
+    if (refreshing) return;
+    refreshing = true;
+    const btn = $('#refreshBtn');
+    btn.disabled = true;
+    btn.textContent = '刷新中…';
+    try {
+      await loadOverview();
+      toast('已刷新');
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      refreshing = false;
+      btn.disabled = false;
+      btn.textContent = '刷新数据';
+    }
+  });
+  $('#runBtn').addEventListener('click', runOnce);
+  $('#saveBtn').addEventListener('click', saveConfig);
+  function setAllPlatforms(checked) {
+    const boxes = $$('#platformBox input[type=checkbox]');
+    if (!boxes.length) return;
+    boxes.forEach(x => { x.checked = checked; });
+    setDirty(true);
+    $('#saveMsg').textContent = '';
+  }
+  $('#platAll').addEventListener('click', () => setAllPlatforms(true));
+  $('#platNone').addEventListener('click', () => setAllPlatforms(false));
+  $('#addRoute').addEventListener('click', () => {
+    const box = $('#routeCards');
+    const card = routeCard({ from_name: '', to_name: '', dates: [], alert_threshold: 0 }, box.children.length);
+    box.appendChild(card);
+    setDirty(true);
+    card.querySelector('input').focus();
+  });
+
+  // 配置页任何输入都标记为未保存，避免刷新/抓取完成后覆盖
+  ['input', 'change'].forEach(evt => $('#tab-config').addEventListener(evt, () => {
+    if (!configDirty) {
+      setDirty(true);
+      $('#saveMsg').textContent = '';
+    }
+  }));
+
+  // 空状态里的跳转按钮
+  document.addEventListener('click', e => {
+    const rt = e.target.closest('[data-route]');
+    if (rt) {
+      $('#routeSel').value = rt.dataset.route;
+      loadSelected();
+      return;
+    }
+    const t = e.target.closest('[data-goto]');
+    if (!t) return;
+    if (t.dataset.goto === 'config') switchTab('config');
+    if (t.dataset.goto === 'run') runOnce();
+  });
+
+  loadOverview().then(syncRunState).catch(e => toast(e.message, true));
+</script>
+</body>
+</html>

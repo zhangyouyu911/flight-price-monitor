@@ -1,0 +1,9 @@
+# 复制本文件为 signing.properties 后填写（signing.properties 已 gitignore，勿提交）
+# 用于：powershell -File android\build.ps1 -Release
+#
+# 建议先运行：powershell -File android\create-release-keystore.ps1
+
+storeFile=../.android-build/keystore/flightpricemonitor-release.jks
+storePassword=请改成你的仓库密码
+keyAlias=flightpricemonitor
+keyPassword=请改成你的密钥密码
